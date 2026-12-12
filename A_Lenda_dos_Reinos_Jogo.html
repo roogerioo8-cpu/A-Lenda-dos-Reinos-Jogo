@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Lenda dos Reinos — Jogo da Memória</title>
+<style>
+:root{--bg:#100e18;--panel:#211a2b;--gold:#e5bd68;--gold2:#9e7132;--ink:#f8efd9;--muted:#c8b99d;--back:#392b45;--green:#6fb88a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);font-family:Georgia,serif;background:radial-gradient(circle at top,#38223e 0,#171321 48%,#0b0a10 100%);padding:28px 16px}
+main{max-width:920px;margin:auto}.hero{text-align:center;margin-bottom:22px}.eyebrow{letter-spacing:.25em;text-transform:uppercase;color:var(--gold);font:12px Arial,sans-serif}.hero h1{font-size:clamp(2rem,6vw,3.5rem);margin:10px 0 6px;text-shadow:0 3px 20px #000}.hero p{color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#2b2134,#181522);border:1px solid #80613c;border-radius:18px;padding:18px;box-shadow:0 18px 50px #0008}
+.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.stat{min-width:110px;text-align:center;background:#100e18;border:1px solid #59452f;border-radius:12px;padding:9px 14px}.stat span{display:block;color:var(--muted);font:11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em}.stat strong{font-size:22px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.card{aspect-ratio:1/1;border:1px solid var(--gold2);border-radius:13px;background:linear-gradient(145deg,#493451,#241d31);color:var(--gold);cursor:pointer;position:relative;transform-style:preserve-3d;transition:transform .35s,background .25s;box-shadow:0 5px 12px #0006;font-size:clamp(24px,5vw,42px)}
+.card:before{content:"✦";position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(28px,5vw,44px);color:#d9b56b;text-shadow:0 2px 8px #000}
+.card .face{display:none}.card.flipped,.card.matched{background:linear-gradient(145deg,#f3dfb0,#b68a4b);color:#271b28;transform:rotateY(180deg)}
+.card.flipped:before,.card.matched:before{content:""}.card.flipped .face,.card.matched .face{display:grid;place-items:center;height:100%;transform:rotateY(180deg)}.card.matched{border-color:var(--green);box-shadow:0 0 0 2px #6fb88a55}
+.controls{text-align:center;margin-top:18px}.btn{border:1px solid var(--gold);background:linear-gradient(#d8b568,#9d7135);color:#211725;padding:12px 22px;border-radius:999px;font-weight:bold;cursor:pointer;font-size:15px}.btn:hover{filter:brightness(1.12)}.message{min-height:28px;text-align:center;color:var(--gold);margin-top:14px;font-size:18px}
+footer{text-align:center;color:#9e91a8;font:12px Arial,sans-serif;margin-top:18px}
+@media(max-width:620px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.panel{padding:12px}.stat{min-width:90px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div class="eyebrow">Uma aventura de memória</div><h1>⚔ A Lenda dos Reinos ⚔</h1><p>Encontre os pares e restaure a magia dos antigos reinos.</p></header>
+<section class="panel">
+<div class="stats">
+<div class="stat"><span>Movimentos</span><strong id="moves">0</strong></div>
+<div class="stat"><span>Pares</span><strong id="pairs">0/12</strong></div>
+<div class="stat"><span>Tempo</span><strong id="time">00:00</strong></div>
+</div>
+<div class="grid" id="board" aria-label="Tabuleiro do jogo da memória"></div>
+<div class="message" id="message" aria-live="polite">Escolha duas cartas para começar sua jornada.</div>
+<div class="controls"><button class="btn" id="restart">⟳ Reiniciar partida</button></div>
+</section>
+<footer>Projeto Integrado I • Jogos Digitais • Rogério da Silva Ferreira</footer>
+</main>
+<script>
+const symbols=["🐉","⚔️","🧙","🧝","🛡️","🧪","🏰","🦄","🗡️","👑","🧟","🦅"];
+const board=document.querySelector("#board"),movesEl=document.querySelector("#moves"),pairsEl=document.querySelector("#pairs"),timeEl=document.querySelector("#time"),message=document.querySelector("#message");
+let first=null,lock=false,moves=0,pairs=0,seconds=0,timer=null,started=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startTimer(){if(timer)return;timer=setInterval(()=>{seconds++;timeEl.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")},1000)}
+function makeCard(symbol,index){const b=document.createElement("button");b.className="card";b.type="button";b.setAttribute("aria-label","Carta fechada");b.dataset.symbol=symbol;b.innerHTML=`<span class="face">${symbol}</span>`;b.addEventListener("click",()=>flip(b));return b}
+function flip(card){
+ if(lock||card.classList.contains("flipped")||card.classList.contains("matched"))return;
+ if(!started){started=true;startTimer()}
+ card.classList.add("flipped");card.setAttribute("aria-label","Carta revelada "+card.dataset.symbol);
+ if(!first){first=card;return}
+ moves++;movesEl.textContent=moves;
+ if(first.dataset.symbol===card.dataset.symbol){
+  first.classList.add("matched");card.classList.add("matched");first.setAttribute("aria-label","Par encontrado");card.setAttribute("aria-label","Par encontrado");first=null;pairs++;pairsEl.textContent=pairs+"/12";
+  if(pairs===12){clearInterval(timer);message.textContent=`🏆 Vitória! Você restaurou a magia em ${moves} movimentos e ${timeEl.textContent}.`}
+ }else{
+  lock=true;const previous=first;first=null;
+  setTimeout(()=>{previous.classList.remove("flipped");card.classList.remove("flipped");previous.setAttribute("aria-label","Carta fechada");card.setAttribute("aria-label","Carta fechada");lock=false},850);
+ }
+}
+function reset(){clearInterval(timer);timer=null;first=null;lock=false;moves=0;pairs=0;seconds=0;started=false;movesEl.textContent="0";pairsEl.textContent="0/12";timeEl.textContent="00:00";message.textContent="Escolha duas cartas para começar sua jornada.";board.innerHTML="";shuffle([...symbols,...symbols]).forEach((s,i)=>board.appendChild(makeCard(s,i)))}
+document.querySelector("#restart").addEventListener("click",reset);reset();
+</script>
+</body></html>
